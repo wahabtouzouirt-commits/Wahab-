@@ -128,7 +128,7 @@ $('run').onclick=async()=>{
         watch.forEach(w=>wait.push({coin:co.name,...w,kind:'cae'}));
         for(const s of out){
           const a=trade(c,atr,s.t,s.t,risk,fee);if(a)touch.push(a);
-          if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){conf.push(b);if(b.res==='ABIERTA')live.push({coin:co.name,R:s.R,...b})}}
+          if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){conf.push(b);const age=c.length-1-s.e,last=c[c.length-1].c;if(b.res==='ABIERTA'&&age<=2&&(b.en-last)<0.5*b.d)live.push({coin:co.name,R:s.R,age,last,...b})}}
           else if(s.pending)wait.push({coin:co.name,R:s.R,price:c[c.length-1].c,kind:'toque'});
         }
       }catch(e){}
@@ -147,9 +147,9 @@ function renderStats(a,b){
 
 function renderLive(live,wait){
   let h='';
-  if(!live.length)h+='<div class="box mut">Ninguna señal confirmada ahora mismo.</div>';
+  if(!live.length)h+='<div class="box mut">Ninguna señal fresca: solo salen las confirmadas en las últimas 3 velas cerradas y con el precio todavía cerca de la entrada.</div>';
   live.forEach((s,i)=>{h+=`<div class="box sig"><div class="head"><b>${s.coin}-PERP</b><span class="tag">VENDER</span></div>
-  <div class="mut">Confirmada ${fmt(s.t)} · resistencia ${fp(s.R)}</div>
+  <div class="mut">Confirmada ${fmt(s.t)} (hace ${s.age+1} ${s.age?'velas':'vela'}) · resistencia ${fp(s.R)} · precio ahora ${fp(s.last)}</div>
   <div class="grid"><div>Entrada <b>${fp(s.en)}</b></div><div>SL <b>${fp(s.sl)}</b> (+${(s.d/s.en*100).toFixed(2)}%)</div>
   <div>TP1 <b>${fp(s.tp1)}</b></div><div>TP2 <b>${fp(s.tp2)}</b></div>
   <div>Tamaño <b>${(s.size).toPrecision(4)} ${s.coin}</b></div><div>Valor <b>${(s.size*s.en).toFixed(0)} $</b></div></div>
