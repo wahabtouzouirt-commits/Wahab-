@@ -34,7 +34,7 @@ th{color:var(--mut);font-weight:500}
 </style>
 </head>
 <body>
-<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3 · filtro 1h opcional</span></h1>
+<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.1 · filtro 1h opcional</span></h1>
 <p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque.</p>
 
 <div class="box"><div class="row">
@@ -161,7 +161,7 @@ function renderLive(live,wait){live=live.filter(s=>!($('hide').checked&&s.ctr));
   <div class="btns"><a href="https://app.hyperliquid.xyz/trade/${s.coin}" target="_blank" rel="noopener"><button class="go">Abrir en Hyperliquid</button></a>
   <button data-c="${fp(s.en)}">Copiar entrada</button><button data-c="${fp(s.sl)}">Copiar SL</button><button data-c="${fp(s.tp1)}">Copiar TP1</button><button data-c="${fp(s.tp2)}">Copiar TP2</button><button data-c="${s.size.toPrecision(4)}">Copiar tamaño</button>
   <button data-log="${i}">Registrar en diario</button></div></div>`});
-  if(wait.length){h+='<h2>Vigilando</h2>';wait.forEach(w=>{h+=`<div class="box sig wait"><div class="head"><b>${w.coin}-PERP</b><span class="tag w">${w.kind==='toque'?'TOCÓ, ESPERA CONFIRMACIÓN':'CERCA DE LA RESISTENCIA'}</span></div><div class="mut">Resistencia ${fp(w.R)} · precio ${fp(w.price)}. Todavía no entres.</div></div>`})}
+  if(wait.length){h+='<h2>Vigilando</h2>';wait.forEach(w=>{h+=`<div class="box sig wait"><div class="head"><b>${w.coin}-PERP</b><span class="tag w">${w.kind==='toque'?'TOCÓ, ESPERA CONFIRMACIÓN':'CERCA DE LA RESISTENCIA'}</span></div><div class="mut">Resistencia ${fp(w.R)} · precio ${fp(w.price)}. Todavía no entres.</div><div class="btns"><a href="https://app.hyperliquid.xyz/trade/${w.coin}" target="_blank" rel="noopener"><button>Abrir en Hyperliquid</button></a></div></div>`})}
   $('live').innerHTML=h;
   $('live').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
