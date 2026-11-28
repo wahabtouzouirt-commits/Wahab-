@@ -34,7 +34,7 @@ th{color:var(--mut);font-weight:500}
 </style>
 </head>
 <body>
-<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v2 · solo señales frescas</span></h1>
+<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3 · filtro 1h opcional</span></h1>
 <p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque.</p>
 
 <div class="box"><div class="row">
@@ -43,6 +43,7 @@ th{color:var(--mut);font-weight:500}
 <label>Días<input id="days" type="number" value="21" min="3" max="50"></label>
 <label>Velas<select id="tf"><option>15m</option><option>5m</option><option>1h</option></select></label>
 <label>Comisión %<input id="fee" type="number" value="0.09" step="0.01"></label>
+<label>Ocultar contra tendencia<input id="hide" type="checkbox" style="width:auto"></label>
 <button class="go" id="run">Escanear</button>
 </div></div>
 <div id="st"></div>
@@ -66,6 +67,7 @@ const fmt=t=>new Date(t).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',h
 
 function calcAtr(c){const a=[],p=14;let s=0;for(let i=0;i<c.length;i++){const tr=i?Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)):c[i].h-c[i].l;if(i<p){s+=tr;a.push(i==p-1?s/p:0)}else a.push((a[i-1]*(p-1)+tr)/p)}return a}
 
+function ema(v,p){const o=[],k=2/(p+1);let s=0;for(let i=0;i<v.length;i++){if(i<p-1){s+=v[i];o.push(0)}else if(i==p-1){s+=v[i];o.push(s/p)}else o.push(v[i]*k+o[i-1]*(1-k))}return o}
 function scan(c,atr){
   const n=c.length,piv=[],out=[],watch=[];
   for(let i=3;i<n-3;i++){let ok=true;for(let k=1;k<=3;k++)if(c[i-k].h>=c[i].h||c[i+k].h>c[i].h)ok=false;if(ok)piv.push(i)}
@@ -117,38 +119,41 @@ $('run').onclick=async()=>{
   try{
     const [meta,ctx]=await post({type:'metaAndAssetCtxs'});
     const list=meta.universe.map((u,i)=>({name:u.name,vol:+ctx[i].dayNtlVlm,off:u.isDelisted})).filter(x=>!x.off).sort((a,b)=>b.vol-a.vol).slice(0,topn);
-    const touch=[],conf=[],live=[],wait=[];let done=0;const now=Date.now();
+    const touch=[],conf=[],confF=[],live=[],wait=[];let done=0;const now=Date.now();
     await pool(list,4,async co=>{
       try{
         const raw=await post({type:'candleSnapshot',req:{coin:co.name,interval:tf,startTime:now-days*864e5,endTime:now}});
         let c=raw.map(x=>({t:x.t,T:x.T,o:+x.o,h:+x.h,l:+x.l,c:+x.c}));
         if(c.length&&c[c.length-1].T>now)c.pop(); // solo velas cerradas
         if(c.length<60)return;
+        const hr=await post({type:'candleSnapshot',req:{coin:co.name,interval:'1h',startTime:now-(days+6)*864e5,endTime:now}});
+        const h=hr.map(x=>({T:x.T,c:+x.c})),em=ema(h.map(x=>x.c),50);
+        const tok=tm=>{let j=-1;for(let k=0;k<h.length&&h[k].T<=tm;k++)j=k;return j>=0&&em[j]>0&&h[j].c<em[j]};
         const atr=calcAtr(c),{out,watch}=scan(c,atr);
         watch.forEach(w=>wait.push({coin:co.name,...w,kind:'cae'}));
         for(const s of out){
           const a=trade(c,atr,s.t,s.t,risk,fee);if(a)touch.push(a);
-          if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){conf.push(b);const age=c.length-1-s.e,last=c[c.length-1].c;if(b.res==='ABIERTA'&&age<=2&&(b.en-last)<0.5*b.d)live.push({coin:co.name,R:s.R,age,last,...b})}}
+          if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){const ok=tok(c[s.e].T);conf.push(b);if(ok)confF.push(b);const age=c.length-1-s.e,last=c[c.length-1].c;if(b.res==='ABIERTA'&&age<=2&&(b.en-last)<0.5*b.d)live.push({coin:co.name,R:s.R,age,last,ctr:!ok,...b})}}
           else if(s.pending)wait.push({coin:co.name,R:s.R,price:c[c.length-1].c,kind:'toque'});
         }
       }catch(e){}
       $('st').textContent=`Analizando ${++done}/${list.length}…`;
     });
     $('st').textContent=`Listo. ${list.length} pares, velas de ${tf}, últimos ${days} días.`;
-    renderStats(stats(touch),stats(conf));renderLive(live,wait);
+    renderStats(stats(touch),stats(conf),stats(confF));window._d=[live,wait];renderLive(live,wait);
   }catch(e){$('st').textContent='Error al cargar datos de Hyperliquid: '+e.message+'. Reintenta en unos segundos.'}
   $('run').disabled=false;
 };
 
-function renderStats(a,b){
+function renderStats(a,b,f){
   const row=(nm,s)=>`<tr><td>${nm}</td><td>${s.n}</td><td>${s.w.toFixed(0)}%</td><td class="${s.avg>=0?'pos':'neg'}">${s.avg>=0?'+':''}${s.avg.toFixed(2)}R</td><td class="${s.sum>=0?'pos':'neg'}">${s.sum.toFixed(1)}R</td></tr>`;
-  $('stats').innerHTML=`<div class="box"><table><tr><th></th><th>Señales</th><th>TP2</th><th>R/op</th><th>Total</th></tr>${row('Al toque (original)',a)}${row('Confirmación (nuevo)',b)}</table></div>`;
+  $('stats').innerHTML=`<div class="box"><table><tr><th></th><th>Señales</th><th>TP2</th><th>R/op</th><th>Total</th></tr>${row('Al toque (original)',a)}${row('Confirmación (nuevo)',b)}${row('Confirmación + filtro 1h',f)}</table></div>`;
 }
 
-function renderLive(live,wait){
+function renderLive(live,wait){live=live.filter(s=>!($('hide').checked&&s.ctr));
   let h='';
   if(!live.length)h+='<div class="box mut">Ninguna señal fresca: solo salen las confirmadas en las últimas 3 velas cerradas y con el precio todavía cerca de la entrada.</div>';
-  live.forEach((s,i)=>{h+=`<div class="box sig"><div class="head"><b>${s.coin}-PERP</b><span class="tag">VENDER</span></div>
+  live.forEach((s,i)=>{h+=`<div class="box sig"><div class="head"><b>${s.coin}-PERP</b><span>${s.ctr?'<span class="tag w">CONTRA TENDENCIA 1h</span> ':''}<span class="tag">VENDER</span></span></div>
   <div class="mut">Confirmada ${fmt(s.t)} (hace ${s.age+1} ${s.age?'velas':'vela'}) · resistencia ${fp(s.R)} · precio ahora ${fp(s.last)}</div>
   <div class="grid"><div>Entrada <b>${fp(s.en)}</b></div><div>SL <b>${fp(s.sl)}</b> (+${(s.d/s.en*100).toFixed(2)}%)</div>
   <div>TP1 <b>${fp(s.tp1)}</b></div><div>TP2 <b>${fp(s.tp2)}</b></div>
@@ -181,6 +186,7 @@ $('diary').onclick=e=>{
   setLog(l);
 };
 renderDiary();
+$('hide').onchange=()=>{if(window._d)renderLive(...window._d)};
 </script>
 </body>
 </html>
