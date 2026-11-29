@@ -34,7 +34,7 @@ th{color:var(--mut);font-weight:500}
 </style>
 </head>
 <body>
-<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.2 · precio mark del perp</span></h1>
+<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.3 · sin duplicados</span></h1>
 <p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque.</p>
 
 <div class="box"><div class="row">
@@ -145,7 +145,12 @@ $('run').onclick=async()=>{
       $('st').textContent=`Analizando ${++done}/${list.length}…`;
     });
     $('st').textContent=`Listo. ${list.length} pares (perps Hyperliquid), velas de ${tf}, últimos ${days} días. Precio mark a las ${new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}.`;
-    renderStats(stats(touch),stats(conf),stats(confF));window._d=[live,wait];renderLive(live,wait);
+    // una sola tarjeta por par: prioriza "toque" y, si no, la resistencia más cercana al precio
+    const uniq={};
+    for(const w of wait){const sc=[w.kind==='toque'?0:1,Math.abs(w.R-w.price)/w.price],u=uniq[w.coin];
+      if(!u||sc[0]<u.sc[0]||(sc[0]===u.sc[0]&&sc[1]<u.sc[1]))uniq[w.coin]={...w,sc}}
+    const waitU=Object.values(uniq);
+    renderStats(stats(touch),stats(conf),stats(confF));window._d=[live,waitU];renderLive(live,waitU);
   }catch(e){$('st').textContent='Error al cargar datos de Hyperliquid: '+e.message+'. Reintenta en unos segundos.'}
   $('run').disabled=false;
 };
