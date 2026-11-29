@@ -34,7 +34,7 @@ th{color:var(--mut);font-weight:500}
 </style>
 </head>
 <body>
-<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.3 · sin duplicados</span></h1>
+<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.4 · sin operaciones duplicadas</span></h1>
 <p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque.</p>
 
 <div class="box"><div class="row">
@@ -71,7 +71,7 @@ function ema(v,p){const o=[],k=2/(p+1);let s=0;for(let i=0;i<v.length;i++){if(i<
 function scan(c,atr){
   const n=c.length,piv=[],out=[],watch=[];
   for(let i=3;i<n-3;i++){let ok=true;for(let k=1;k<=3;k++)if(c[i-k].h>=c[i].h||c[i+k].h>c[i].h)ok=false;if(ok)piv.push(i)}
-  let lastR=null,lastT=-99;
+  let lastR=null,lastT=-99;const usedT=new Set();
   for(const p of piv){
     const R=c[p].h,a=atr[p+3];if(!a)continue;
     if(!piv.some(q=>q<p&&p-q<150&&Math.abs(c[q].h-R)<0.3*a))continue; // al menos 2 toques
@@ -83,6 +83,7 @@ function scan(c,atr){
     for(i=m+1;i<=end;i++){if(c[i].c>R){abort=true;break}if(c[i].h>=R-0.15*atr[i]){t=i;break}}
     if(t<0){if(!abort&&end===n-1&&R-c[n-1].c<atr[n-1])watch.push({R,price:c[n-1].c});continue}
     if(lastR!==null&&Math.abs(R-lastR)<0.3*a&&t-lastT<20)continue;
+    if(usedT.has(t))continue;usedT.add(t); // dos resistencias cercanas con el mismo toque = misma operación
     let e=-1,failed=false;
     for(i=t+1;i<=Math.min(t+3,n-1);i++){if(c[i].c>R){failed=true;break}if(c[i].c<c[t].l){e=i;break}}
     lastR=R;lastT=t;
