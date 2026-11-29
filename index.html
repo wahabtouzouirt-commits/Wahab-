@@ -34,7 +34,7 @@ th{color:var(--mut);font-weight:500}
 </style>
 </head>
 <body>
-<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.1 · filtro 1h opcional</span></h1>
+<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.2 · precio mark del perp</span></h1>
 <p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque.</p>
 
 <div class="box"><div class="row">
@@ -119,6 +119,8 @@ $('run').onclick=async()=>{
   try{
     const [meta,ctx]=await post({type:'metaAndAssetCtxs'});
     const list=meta.universe.map((u,i)=>({name:u.name,vol:+ctx[i].dayNtlVlm,off:u.isDelisted})).filter(x=>!x.off).sort((a,b)=>b.vol-a.vol).slice(0,topn);
+    // precio mark en vivo del perp (no el cierre de la última vela)
+    const px={};meta.universe.forEach((u,i)=>px[u.name]=+ctx[i].markPx);
     const touch=[],conf=[],confF=[],live=[],wait=[];let done=0;const now=Date.now();
     await pool(list,4,async co=>{
       try{
@@ -130,16 +132,19 @@ $('run').onclick=async()=>{
         const h=hr.map(x=>({T:x.T,c:+x.c})),em=ema(h.map(x=>x.c),50);
         const tok=tm=>{let j=-1;for(let k=0;k<h.length&&h[k].T<=tm;k++)j=k;return j>=0&&em[j]>0&&h[j].c<em[j]};
         const atr=calcAtr(c),{out,watch}=scan(c,atr);
-        watch.forEach(w=>wait.push({coin:co.name,...w,kind:'cae'}));
+        watch.forEach(w=>wait.push({coin:co.name,...w,price:px[co.name]||w.price,kind:'cae'}));
         for(const s of out){
           const a=trade(c,atr,s.t,s.t,risk,fee);if(a)touch.push(a);
-          if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){const ok=tok(c[s.e].T);conf.push(b);if(ok)confF.push(b);const age=c.length-1-s.e,last=c[c.length-1].c;if(b.res==='ABIERTA'&&age<=2&&(b.en-last)<0.5*b.d)live.push({coin:co.name,R:s.R,age,last,ctr:!ok,...b})}}
-          else if(s.pending)wait.push({coin:co.name,R:s.R,price:c[c.length-1].c,kind:'toque'});
+          if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){const ok=tok(c[s.e].T);conf.push(b);if(ok)confF.push(b);
+            const age=c.length-1-s.e,last=c[c.length-1].c,mark=px[co.name]||last;
+            // solo si el precio real no se ha ido más de 0.3R en contra (hacia el SL) ni más de 0.5R a favor
+            if(b.res==='ABIERTA'&&age<=2&&mark<b.en+0.3*b.d&&mark>b.en-0.5*b.d)live.push({coin:co.name,R:s.R,age,last,mark,ctr:!ok,...b})}}
+          else if(s.pending)wait.push({coin:co.name,R:s.R,price:px[co.name]||c[c.length-1].c,kind:'toque'});
         }
       }catch(e){}
       $('st').textContent=`Analizando ${++done}/${list.length}…`;
     });
-    $('st').textContent=`Listo. ${list.length} pares, velas de ${tf}, últimos ${days} días.`;
+    $('st').textContent=`Listo. ${list.length} pares (perps Hyperliquid), velas de ${tf}, últimos ${days} días. Precio mark a las ${new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}.`;
     renderStats(stats(touch),stats(conf),stats(confF));window._d=[live,wait];renderLive(live,wait);
   }catch(e){$('st').textContent='Error al cargar datos de Hyperliquid: '+e.message+'. Reintenta en unos segundos.'}
   $('run').disabled=false;
@@ -154,7 +159,7 @@ function renderLive(live,wait){live=live.filter(s=>!($('hide').checked&&s.ctr));
   let h='';
   if(!live.length)h+='<div class="box mut">Ninguna señal fresca: solo salen las confirmadas en las últimas 3 velas cerradas y con el precio todavía cerca de la entrada.</div>';
   live.forEach((s,i)=>{h+=`<div class="box sig"><div class="head"><b>${s.coin}-PERP</b><span>${s.ctr?'<span class="tag w">CONTRA TENDENCIA 1h</span> ':''}<span class="tag">VENDER</span></span></div>
-  <div class="mut">Confirmada ${fmt(s.t)} (hace ${s.age+1} ${s.age?'velas':'vela'}) · resistencia ${fp(s.R)} · precio ahora ${fp(s.last)}</div>
+  <div class="mut">Confirmada ${fmt(s.t)} (hace ${s.age+1} ${s.age?'velas':'vela'}) · resistencia ${fp(s.R)} · precio ahora ${fp(s.mark)} (cierre vela ${fp(s.last)})</div>
   <div class="grid"><div>Entrada <b>${fp(s.en)}</b></div><div>SL <b>${fp(s.sl)}</b> (+${(s.d/s.en*100).toFixed(2)}%)</div>
   <div>TP1 <b>${fp(s.tp1)}</b></div><div>TP2 <b>${fp(s.tp2)}</b></div>
   <div>Tamaño <b>${(s.size).toPrecision(4)} ${s.coin}</b></div><div>Valor <b>${(s.size*s.en).toFixed(0)} $</b></div></div>
