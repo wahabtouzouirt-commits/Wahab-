@@ -34,7 +34,7 @@ th{color:var(--mut);font-weight:500}
 </style>
 </head>
 <body>
-<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.4 · sin operaciones duplicadas</span></h1>
+<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.5 · tu estrategia original</span></h1>
 <p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque.</p>
 
 <div class="box"><div class="row">
@@ -138,8 +138,8 @@ $('run').onclick=async()=>{
           const a=trade(c,atr,s.t,s.t,risk,fee);if(a)touch.push(a);
           if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){const ok=tok(c[s.e].T);conf.push(b);if(ok)confF.push(b);
             const age=c.length-1-s.e,last=c[c.length-1].c,mark=px[co.name]||last;
-            // solo si el precio real no se ha ido más de 0.3R en contra (hacia el SL) ni más de 0.5R a favor
-            if(b.res==='ABIERTA'&&age<=2&&mark<b.en+0.3*b.d&&mark>b.en-0.5*b.d)live.push({coin:co.name,R:s.R,age,last,mark,ctr:!ok,...b})}}
+            // condición original: confirmada hace ≤3 velas y precio aún cerca de la entrada (no más de 0.5R a favor)
+            if(b.res==='ABIERTA'&&age<=2&&(b.en-mark)<0.5*b.d)live.push({coin:co.name,R:s.R,age,last,mark,ctr:!ok,...b})}}
           else if(s.pending)wait.push({coin:co.name,R:s.R,price:px[co.name]||c[c.length-1].c,kind:'toque'});
         }
       }catch(e){}
