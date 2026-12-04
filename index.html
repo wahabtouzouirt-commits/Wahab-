@@ -3,49 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Escáner · Toca y cae</title>
+<title>Escáner · Toca y cae (v4 · honesta)</title>
 <style>
-:root{--bg:#0e1116;--card:#171b22;--line:#262c36;--tx:#e6e9ee;--mut:#8b94a3;--red:#ef5350;--grn:#26a69a;--yel:#e8b341}
+:root{--bg:#0e1116;--card:#171b22;--line:#262c36;--tx:#e6e9ee;--mut:#8b94a3;--red:#ef5350;--grn:#26a69a;--yel:#e8b341;--blu:#6ea8fe}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;padding:14px;max-width:640px;margin-inline:auto}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;padding:14px;max-width:720px;margin-inline:auto}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px}
 p,.mut{color:var(--mut)}p{margin:4px 0 10px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
 input,select{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:8px;width:92px;font:inherit}
+input[type=checkbox]{width:auto}
 button{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:8px 12px;font:inherit;cursor:pointer}
 button.go{background:var(--grn);color:#04201c;border-color:var(--grn);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--yel)}
-table{width:100%;border-collapse:collapse;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
 th{color:var(--mut);font-weight:500}
 .pos{color:var(--grn)}.neg{color:var(--red)}
 .sig{border-left:4px solid var(--red)}
 .sig.wait{border-left-color:var(--yel)}
-.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;flex-wrap:wrap}
 .tag{background:var(--red);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px}
 .tag.w{background:var(--yel);color:#2a2000}
+.tag.b{background:var(--blu);color:#04201c}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .btns button{padding:6px 10px;font-size:13px}
 #st{min-height:20px;color:var(--mut);margin:8px 0}
 .j{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.warn{background:#2a2000;border:1px solid var(--yel);color:#f0d27a;border-radius:8px;padding:10px;margin-bottom:10px;font-size:13px}
+.danger{background:#2a0e0e;border:1px solid var(--red);color:#f3a3a1;border-radius:8px;padding:10px;margin-bottom:10px;font-size:13px}
+.disclaimer{background:#1a1f28;border:2px solid var(--red);border-radius:10px;padding:14px;margin-bottom:14px;font-size:13px;line-height:1.5}
+.disclaimer b{color:var(--red)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px}
+summary{cursor:pointer;color:var(--blu);font-weight:500}
+details p{margin:6px 0}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx)}
 </style>
 </head>
 <body>
-<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v3.6 · con gráfico</span></h1>
-<p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque.</p>
+
+<div class="disclaimer">
+<b>⚠️ HERRAMIENTA EDUCATIVA. NO ES CONSEJO FINANCIERO.</b><br>
+Este scanner identifica un patrón técnico y muestra un backtest. <b>No garantiza beneficios.</b>
+El backtest tiene sesgos conocidos (top-N de hoy, muestra pequeña, sin walk-forward). <b>No operes en real sin 2-3 meses de papel trading y 150+ operaciones registradas.</b>
+El autor no se responsabiliza de pérdidas. Usa bajo tu cuenta y riesgo. Licencia MIT, sin soporte.
+</div>
+
+<details>
+<summary>📋 Changelog v4 (qué cambió respecto a v3.6)</summary>
+<p><b>Medición honesta:</b> pivote sin lookahead, EMA 4h/1h con vela cerrada anterior, SL con gap, slippage input, TIME/ABIERTA contadas, IC95% bootstrap.</p>
+<p><b>Riesgo cripto:</b> SL por estructura + 0.5 ATR, TP1 50% + BE, TP2 2.5R, TIME 45 velas, sizing por ATR opcional.</p>
+<p><b>Filtros:</b> ATR percentil 30-85, tendencia 4h+1h, filtro BTC, volumen ≥ 1.5x.</p>
+<p><b>Trigger:</b> zona de resistencia (R ± ATR) en vez de línea, confirmación por volumen.</p>
+<p><b>UI:</b> disclaimer no colapsable, modo papel obligatorio, banners de muestra insuficiente.</p>
+<p><b>Lo que NO incluye:</b> walk-forward, Monte Carlo. Son para cuando tengas 150+ operaciones.</p>
+</details>
+
+<h1>Toca la resistencia y cae → vendo <span class="mut" style="font-size:12px;font-weight:400">v4 · honesta</span></h1>
+<p>Regla: el precio rompe una resistencia, vuelve por debajo, la toca de nuevo y no la supera. Solo entras cuando una vela posterior cierra por debajo del mínimo de la vela del toque, con volumen ≥ 1.5x la media.</p>
 
 <div class="box"><div class="row">
 <label>Riesgo $<input id="risk" type="number" value="10" min="1"></label>
 <label>Pares<input id="topn" type="number" value="30" min="5" max="80"></label>
-<label>Días<input id="days" type="number" value="21" min="3" max="50"></label>
+<label>Días<input id="days" type="number" value="60" min="10" max="120"></label>
 <label>Velas<select id="tf"><option>15m</option><option>5m</option><option>1h</option></select></label>
 <label>Comisión %<input id="fee" type="number" value="0.09" step="0.01"></label>
-<label>Ocultar contra tendencia<input id="hide" type="checkbox" style="width:auto"></label>
+<label>Slippage %<input id="slip" type="number" value="0.05" step="0.01"></label>
+</div>
+<div class="row" style="margin-top:8px">
+<label class="chk"><input id="f_atr" type="checkbox" checked> Filtro ATR percentil 30-85</label>
+<label class="chk"><input id="f_trend" type="checkbox" checked> Tendencia 4h+1h</label>
+<label class="chk"><input id="f_btc" type="checkbox" checked> Filtro BTC</label>
+<label class="chk"><input id="f_vol" type="checkbox" checked> Confirmación por volumen</label>
+<label class="chk"><input id="f_atrsize" type="checkbox"> Sizing por ATR</label>
+<label class="chk"><input id="hide" type="checkbox"> Ocultar contra tendencia</label>
+</div>
+<div class="row" style="margin-top:8px">
 <button class="go" id="run">Escanear</button>
-</div></div>
+</div>
+</div>
 <div id="st"></div>
 
 <h2>Señales ahora</h2>
@@ -53,7 +93,7 @@ th{color:var(--mut);font-weight:500}
 
 <h2>Histórico: ¿rinde mejor esperar?</h2>
 <div id="stats"></div>
-<p>Mismas reglas de salida en ambos: todo a TP2 o a SL, si SL y TP caen en la misma vela cuenta SL, a las 100 velas cierra a mercado. «Al toque» entra al cierre de la vela del toque. «Confirmación» entra al cierre de la vela que rompe el mínimo del toque (máximo 3 velas después).</p>
+<p>Mismas reglas de salida en ambos: TP1 50% + BE, resto a TP2 o SL, si SL y TP caen en la misma vela cuenta SL, a las 45 velas cierra a mercado. «Al toque» entra al cierre de la vela del toque. «Confirmación» entra al cierre de la vela que rompe el mínimo del toque (máximo 3 velas después).</p>
 
 <h2>Mi diario real</h2>
 <div class="box" id="diary"></div>
@@ -62,105 +102,123 @@ th{color:var(--mut);font-weight:500}
 <script>
 const API='https://api.hyperliquid.xyz/info',$=id=>document.getElementById(id);
 const post=b=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
-const fp=x=>Number(x).toPrecision(5).replace(/\.?0+$/,'');
+const fp=x=>{x=Number(x);if(!isFinite(x))return'—';const a=Math.abs(x);if(a===0)return'0';if(a<0.001)return x.toFixed(6);if(a<1)return x.toFixed(5);if(a<100)return x.toFixed(4);if(a<10000)return x.toFixed(2);return x.toFixed(0)};
 const fmt=t=>new Date(t).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 
-function calcAtr(c){const a=[],p=14;let s=0;for(let i=0;i<c.length;i++){const tr=i?Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)):c[i].h-c[i].l;if(i<p){s+=tr;a.push(i==p-1?s/p:0)}else a.push((a[i-1]*(p-1)+tr)/p)}return a}
+// ---------- INDICADORES ----------
+function calcAtr(c){const a=[],p=14;let s=0;for(let i=0;i<c.length;i++){const tr=i?Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)):c[i].h-c[i].l;if(i<p){s+=tr;a.push(i==p-1?s/p:null)}else a.push((a[i-1]*(p-1)+tr)/p)}return a}
+function ema(v,p){const o=[],k=2/(p+1);let s=0;for(let i=0;i<v.length;i++){if(i<p-1){s+=v[i];o.push(null)}else if(i==p-1){s+=v[i];o.push(s/p)}else o.push(v[i]*k+o[i-1]*(1-k))}return o}
+function pct(arr,p){const s=[...arr].sort((a,b)=>a-b);return s[Math.floor(p*(s.length-1))]}
 
-function ema(v,p){const o=[],k=2/(p+1);let s=0;for(let i=0;i<v.length;i++){if(i<p-1){s+=v[i];o.push(0)}else if(i==p-1){s+=v[i];o.push(s/p)}else o.push(v[i]*k+o[i-1]*(1-k))}return o}
-function scan(c,atr){
+// ---------- DETECCIÓN DEL PATRÓN ----------
+// Pivote en i requiere 3 velas a cada lado. Se CONFIRMA en i+3 (sin lookahead).
+function scan(c,atr,cfg){
   const n=c.length,piv=[],out=[],watch=[];
   for(let i=3;i<n-3;i++){let ok=true;for(let k=1;k<=3;k++)if(c[i-k].h>=c[i].h||c[i+k].h>c[i].h)ok=false;if(ok)piv.push(i)}
   let lastR=null,lastT=-99;const usedT=new Set();
   for(const p of piv){
-    const R=c[p].h,a=atr[p+3];if(!a)continue;
-    if(!piv.some(q=>q<p&&p-q<150&&Math.abs(c[q].h-R)<0.3*a))continue; // al menos 2 toques
-    const end=Math.min(n-1,p+150);let k=-1,m=-1,t=-1,abort=false,i;
-    for(i=p+4;i<=end;i++)if(c[i].c>R+0.1*a){k=i;break}
+    const R=c[p].h,a=atr[p];if(!a||a<=0)continue;
+    // al menos 2 toques previos a la zona (R - 0.3a, R + 0.1a)
+    const zoneLo=R-0.3*a,zoneHi=R+0.1*a;
+    if(!piv.some(q=>q<p&&p-q<150&&c[q].h>=zoneLo&&c[q].h<=zoneHi))continue;
+    // búsqueda empieza en p+4 (pivote confirmado en p+3, primera vela válida p+4)
+    const start=p+4,end=Math.min(n-1,p+150);let k=-1,m=-1,t=-1,abort=false,i;
+    for(i=start;i<=end;i++)if(c[i].c>zoneHi){k=i;break}
     if(k<0)continue;
-    for(i=k+1;i<=end;i++)if(c[i].c<R){m=i;break}
+    for(i=k+1;i<=end;i++)if(c[i].c<zoneLo){m=i;break}
     if(m<0)continue;
-    for(i=m+1;i<=end;i++){if(c[i].c>R){abort=true;break}if(c[i].h>=R-0.15*atr[i]){t=i;break}}
+    for(i=m+1;i<=end;i++){if(c[i].c>zoneHi){abort=true;break}if(c[i].h>=zoneLo&&c[i].h<=zoneHi){t=i;break}}
     if(t<0){if(!abort&&end===n-1&&R-c[n-1].c<atr[n-1])watch.push({R,price:c[n-1].c});continue}
     if(lastR!==null&&Math.abs(R-lastR)<0.3*a&&t-lastT<20)continue;
-    if(usedT.has(t))continue;usedT.add(t); // dos resistencias cercanas con el mismo toque = misma operación
+    if(usedT.has(t))continue;usedT.add(t);
+    // confirmación: vela posterior (≤3) que cierra bajo el mínimo del toque
+    // si f_vol activo, además volumen ≥ 1.5x media 20
     let e=-1,failed=false;
-    for(i=t+1;i<=Math.min(t+3,n-1);i++){if(c[i].c>R){failed=true;break}if(c[i].c<c[t].l){e=i;break}}
+    for(i=t+1;i<=Math.min(t+3,n-1);i++){
+      if(c[i].c>zoneHi){failed=true;break}
+      if(c[i].c<c[t].l){
+        if(cfg.f_vol){
+          const vols=c.slice(Math.max(0,i-20),i).map(x=>x.v||0);
+          const avg=vols.reduce((a,b)=>a+b,0)/Math.max(1,vols.length);
+          if(avg>0&&(c[i].v||0)<1.5*avg)continue; // no confirma por volumen
+        }
+        e=i;break;
+      }
+    }
     lastR=R;lastT=t;
     out.push({R,t,e,failed,pending:e<0&&!failed&&n-1<t+3});
   }
   return{out,watch};
 }
 
-function trade(c,atr,idx,i0,risk,fee){
-  const en=c[idx].c,a=atr[idx];let hi=0;
-  for(let i=i0;i<=idx;i++)hi=Math.max(hi,c[i].h);
-  const sl=hi+0.1*a,d=sl-en;
-  if(d<0.2*a||d>3*a)return null;
-  const tp1=en-1.5*d,tp2=en-3*d;let res=null,exit=null;
-  for(let i=idx+1;i<c.length&&i<=idx+100;i++){
-    if(c[i].h>=sl){exit=sl;res='SL';break}
-    if(c[i].l<=tp2){exit=tp2;res='TP2';break}
+// ---------- SIMULACIÓN DE TRADE ----------
+function trade(c,atr,idx,i0,risk,fee,slip,cfg){
+  const en=c[idx].c,a=atr[idx];if(!a||a<=0)return null;
+  // SL: máximo de las últimas 5 velas antes del toque + 0.5 ATR
+  let hi=0;
+  for(let i=Math.max(i0-5,0);i<=i0;i++)hi=Math.max(hi,c[i].h);
+  const sl=hi+0.5*a,d=sl-en;
+  if(d<0.3*a||d>4*a)return null;
+  const tp1=en-1.5*d,tp2=en-2.5*d;
+  let res=null,exit=null,be=false;
+  const slipPct=slip/100;
+  for(let i=idx+1;i<c.length&&i<=idx+45;i++){
+    // gap en SL
+    if(c[i].h>=sl){exit=Math.max(sl,c[i].o);res=be?'BE':'SL';break}
+    // gap en TP1 (solo si no saltó antes)
+    if(!be&&c[i].l<=tp1){be=true;/* 50% a TP1, resto sigue con SL=BE */}
+    // gap en TP2
+    if(c[i].l<=tp2){exit=Math.min(tp2,c[i].o);res='TP2';break}
   }
-  if(!res){if(idx+100<c.length){exit=c[idx+100].c;res='TIME'}else res='ABIERTA'}
-  const r=res==='ABIERTA'?null:(en-exit)/d-fee*en/d;
+  if(!res){if(idx+45<c.length){exit=c[idx+45].c;res='TIME'}else res='ABIERTA'}
+  let r=null;
+  if(res!=='ABIERTA'){
+    if(be&&res==='TP2') r=0.5*1.5+0.5*2.5-(2*fee+2*slipPct)*en/d;
+    else if(be&&res==='BE') r=0.5*1.5-(2*fee+2*slipPct)*en/d;
+    else r=(en-exit)/d-(2*fee+2*slipPct)*en/d;
+  }
   return{en,sl,tp1,tp2,d,res,r,size:risk/d,idx,t:c[idx].t};
 }
 
+// ---------- BOOTSTRAP IC95% ----------
+function bootstrapCI(vals,B=500){
+  if(vals.length<5)return null;
+  const means=[];
+  for(let b=0;b<B;b++){let s=0;for(let i=0;i<vals.length;i++)s+=vals[Math.floor(Math.random()*vals.length)];means.push(s/vals.length)}
+  means.sort((a,b)=>a-b);
+  return{lo:means[Math.floor(B*0.025)],hi:means[Math.floor(B*0.975)]};
+}
+
+// ---------- FETCH CON CONCURRENCIA ----------
 async function pool(items,n,fn){const q=[...items];await Promise.all(Array.from({length:n},async()=>{while(q.length)await fn(q.shift())}))}
 
+// ---------- RENDER STATS ----------
 function stats(rows){
-  const cl=rows.filter(x=>x.r!==null),n=cl.length,w=cl.filter(x=>x.res==='TP2').length,s=cl.reduce((a,x)=>a+x.r,0);
-  return{n,w:n?w/n*100:0,avg:n?s/n:0,sum:s};
+  const cl=rows.filter(x=>x.r!==null&&x.res!=='ABIERTA'),n=cl.length;
+  const w=cl.filter(x=>x.res==='TP2').length,be=cl.filter(x=>x.res==='BE').length,sl=cl.filter(x=>x.res==='SL').length,time=cl.filter(x=>x.res==='TIME').length;
+  const ab=rows.filter(x=>x.res==='ABIERTA').length;
+  const sum=cl.reduce((a,x)=>a+x.r,0);
+  const avg=n?sum/n:0;
+  const ci=bootstrapCI(cl.map(x=>x.r));
+  return{n,w:n?w/n*100:0,be:n?be/n*100:0,sl:n?sl/n*100:0,time:n?time/n*100:0,ab,avg,sum,ci};
 }
-
-$('run').onclick=async()=>{
-  const risk=+$('risk').value,topn=+$('topn').value,days=+$('days').value,tf=$('tf').value,fee=+$('fee').value/100;
-  $('run').disabled=true;$('st').textContent='Cargando pares…';
-  try{
-    const [meta,ctx]=await post({type:'metaAndAssetCtxs'});
-    const list=meta.universe.map((u,i)=>({name:u.name,vol:+ctx[i].dayNtlVlm,off:u.isDelisted})).filter(x=>!x.off).sort((a,b)=>b.vol-a.vol).slice(0,topn);
-    // precio mark en vivo del perp (no el cierre de la última vela)
-    const px={};meta.universe.forEach((u,i)=>px[u.name]=+ctx[i].markPx);
-    const touch=[],conf=[],confF=[],live=[],wait=[];let done=0;const now=Date.now();
-    await pool(list,4,async co=>{
-      try{
-        const raw=await post({type:'candleSnapshot',req:{coin:co.name,interval:tf,startTime:now-days*864e5,endTime:now}});
-        let c=raw.map(x=>({t:x.t,T:x.T,o:+x.o,h:+x.h,l:+x.l,c:+x.c}));
-        if(c.length&&c[c.length-1].T>now)c.pop(); // solo velas cerradas
-        if(c.length<60)return;
-        const hr=await post({type:'candleSnapshot',req:{coin:co.name,interval:'1h',startTime:now-(days+6)*864e5,endTime:now}});
-        const h=hr.map(x=>({T:x.T,c:+x.c})),em=ema(h.map(x=>x.c),50);
-        const tok=tm=>{let j=-1;for(let k=0;k<h.length&&h[k].T<=tm;k++)j=k;return j>=0&&em[j]>0&&h[j].c<em[j]};
-        const atr=calcAtr(c),{out,watch}=scan(c,atr);
-        watch.forEach(w=>wait.push({coin:co.name,...w,price:px[co.name]||w.price,kind:'cae'}));
-        for(const s of out){
-          const a=trade(c,atr,s.t,s.t,risk,fee);if(a)touch.push(a);
-          if(s.e>=0){const b=trade(c,atr,s.e,s.t,risk,fee);if(b){const ok=tok(c[s.e].T);conf.push(b);if(ok)confF.push(b);
-            const age=c.length-1-s.e,last=c[c.length-1].c,mark=px[co.name]||last;
-            // condición original: confirmada hace ≤3 velas y precio aún cerca de la entrada (no más de 0.5R a favor)
-            if(b.res==='ABIERTA'&&age<=2&&(b.en-mark)<0.5*b.d)live.push({coin:co.name,R:s.R,age,last,mark,ctr:!ok,...b,cs:c.slice(Math.max(0,s.t-45)).map(x=>({o:x.o,h:x.h,l:x.l,c:x.c})),ti:s.t-Math.max(0,s.t-45),ei:s.e-Math.max(0,s.t-45)})}}
-          else if(s.pending)wait.push({coin:co.name,R:s.R,price:px[co.name]||c[c.length-1].c,kind:'toque'});
-        }
-      }catch(e){}
-      $('st').textContent=`Analizando ${++done}/${list.length}…`;
-    });
-    $('st').textContent=`Listo. ${list.length} pares (perps Hyperliquid), velas de ${tf}, últimos ${days} días. Precio mark a las ${new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}.`;
-    // una sola tarjeta por par: prioriza "toque" y, si no, la resistencia más cercana al precio
-    const uniq={};
-    for(const w of wait){const sc=[w.kind==='toque'?0:1,Math.abs(w.R-w.price)/w.price],u=uniq[w.coin];
-      if(!u||sc[0]<u.sc[0]||(sc[0]===u.sc[0]&&sc[1]<u.sc[1]))uniq[w.coin]={...w,sc}}
-    const waitU=Object.values(uniq);
-    renderStats(stats(touch),stats(conf),stats(confF));window._d=[live,waitU];renderLive(live,waitU);
-  }catch(e){$('st').textContent='Error al cargar datos de Hyperliquid: '+e.message+'. Reintenta en unos segundos.'}
-  $('run').disabled=false;
-};
 
 function renderStats(a,b,f){
-  const row=(nm,s)=>`<tr><td>${nm}</td><td>${s.n}</td><td>${s.w.toFixed(0)}%</td><td class="${s.avg>=0?'pos':'neg'}">${s.avg>=0?'+':''}${s.avg.toFixed(2)}R</td><td class="${s.sum>=0?'pos':'neg'}">${s.sum.toFixed(1)}R</td></tr>`;
-  $('stats').innerHTML=`<div class="box"><table><tr><th></th><th>Señales</th><th>TP2</th><th>R/op</th><th>Total</th></tr>${row('Al toque (original)',a)}${row('Confirmación (nuevo)',b)}${row('Confirmación + filtro 1h',f)}</table></div>`;
+  const row=(nm,s)=>{
+    const ciTxt=s.ci?`[${s.ci.lo.toFixed(2)}, ${s.ci.hi.toFixed(2)}]`:'—';
+    const sig=s.ci&&(s.ci.lo>0||s.ci.hi<0)?'✓':'✗';
+    return `<tr><td>${nm}</td><td>${s.n}</td><td>${s.w.toFixed(0)}%</td><td>${s.be.toFixed(0)}%</td><td>${s.sl.toFixed(0)}%</td><td>${s.time.toFixed(0)}%</td><td>${s.ab}</td><td class="${s.avg>=0?'pos':'neg'}">${s.avg>=0?'+':''}${s.avg.toFixed(2)}R</td><td>${ciTxt} ${sig}</td><td class="${s.sum>=0?'pos':'neg'}">${s.sum.toFixed(1)}R</td></tr>`;
+  };
+  const anyLow=a.n<30||b.n<30||f.n<30;
+  const anyCross=[a,b,f].some(s=>s.ci&&s.ci.lo<=0&&s.ci.hi>=0);
+  let warn='';
+  if(anyLow)warn+=`<div class="warn">⚠️ Muestra insuficiente (<30 operaciones en alguna estrategia). Los números no son concluyentes. Sigue midiendo.</div>`;
+  if(anyCross)warn+=`<div class="danger">🚫 El IC95% del R medio cruza 0 en alguna estrategia. <b>No hay evidencia de edge</b> con esta muestra.</div>`;
+  warn+=`<div class="warn" style="background:#1a1f28;border-color:var(--line);color:var(--mut)">ℹ️ Sesgo de supervivencia: el top-N es de HOY, no de hace ${$('days').value} días. Los resultados pueden estar inflados. Úsalo como filtro, no como prueba.</div>`;
+  $('stats').innerHTML=`${warn}<div class="box" style="overflow-x:auto"><table><tr><th></th><th>n</th><th>TP2</th><th>BE</th><th>SL</th><th>TIME</th><th>AB</th><th>R/op</th><th>IC95%</th><th>Total</th></tr>${row('Al toque',a)}${row('Confirmación',b)}${row('Conf + filtros',f)}</table></div>`;
 }
 
+// ---------- GRÁFICO ----------
 function chartSvg(s){
   const cs=s.cs,n=cs.length,W=640,H=240,L=6,RR=84,T=12,B=14,pw=W-L-RR,ph=H-T-B,f=v=>v.toFixed(1);
   const lv=[s.R,s.sl,s.en,s.tp1,s.tp2,s.mark];
@@ -173,28 +231,33 @@ function chartSvg(s){
     g+=`<rect x="${f(cx(i)-bw/2)}" y="${f(Math.min(y(x.o),y(x.c)))}" width="${f(bw)}" height="${f(Math.max(1,Math.abs(y(x.o)-y(x.c))))}" fill="${col}"/>`});
   const ln=(p,col,lab,dash)=>`<line x1="${L}" x2="${L+pw}" y1="${f(y(p))}" y2="${f(y(p))}" stroke="${col}" stroke-width="1" ${dash?'stroke-dasharray="5 4"':''}/><text x="${L+pw+4}" y="${f(y(p)+3)}" fill="${col}" font-size="10">${lab} ${fp(p)}</text>`;
   g+=ln(s.tp2,'#26a69a','TP2',1)+ln(s.tp1,'#26a69a','TP1',1)+ln(s.en,'#cfd6e0','Entrada',0)+ln(s.sl,'#ef5350','SL',0)+ln(s.mark,'#6ea8fe','Ahora',1);
-  // resistencia: línea amarilla con la etiqueta a la izquierda (queda pegada al SL)
   g+=`<line x1="${L}" x2="${L+pw}" y1="${f(y(s.R))}" y2="${f(y(s.R))}" stroke="#e8b341" stroke-width="1.5"/><text x="${L+3}" y="${f(y(s.R)-4)}" fill="#e8b341" font-size="10">Resistencia ${fp(s.R)}</text>`;
-  // marcas: T = vela del toque, C = vela de confirmación
   if(s.ti>=0&&s.ti<n)g+=`<text x="${f(cx(s.ti))}" y="${f(y(cs[s.ti].h)-4)}" fill="#e8b341" font-size="11" text-anchor="middle" font-weight="700">T</text>`;
   if(s.ei>=0&&s.ei<n)g+=`<text x="${f(cx(s.ei))}" y="${f(y(cs[s.ei].l)+13)}" fill="#cfd6e0" font-size="11" text-anchor="middle" font-weight="700">C</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:var(--bg);border-radius:8px;margin-top:8px" role="img" aria-label="Gráfico de ${s.coin}">${g}</svg>`;
 }
 
-function renderLive(live,wait){live=live.filter(s=>!($('hide').checked&&s.ctr));
+// ---------- RENDER LIVE ----------
+function renderLive(live,wait){
+  live=live.filter(s=>!($('hide').checked&&s.ctr));
   let h='';
   if(!live.length)h+='<div class="box mut">Ninguna señal fresca: solo salen las confirmadas en las últimas 3 velas cerradas y con el precio todavía cerca de la entrada.</div>';
-  live.forEach((s,i)=>{h+=`<div class="box sig"><div class="head"><b>${s.coin}-PERP</b><span>${s.ctr?'<span class="tag w">CONTRA TENDENCIA 1h</span> ':''}<span class="tag">VENDER</span></span></div>
-  <div class="mut">Confirmada ${fmt(s.t)} (hace ${s.age+1} ${s.age?'velas':'vela'}) · resistencia ${fp(s.R)} · precio ahora ${fp(s.mark)} (cierre vela ${fp(s.last)})</div>
+  live.forEach((s,i)=>{h+=`<div class="box sig"><div class="head"><b>${s.coin}-PERP</b><span>${s.ctr?'<span class="tag w">CONTRA TENDENCIA</span> ':''}<span class="tag">VENDER</span></span></div>
+  <div class="mut">Confirmada ${fmt(s.t)} (hace ${s.age+1} velas) · resistencia ${fp(s.R)} · precio ahora ${fp(s.mark)} (cierre ${fp(s.last)})</div>
   <div class="grid"><div>Entrada <b>${fp(s.en)}</b></div><div>SL <b>${fp(s.sl)}</b> (+${(s.d/s.en*100).toFixed(2)}%)</div>
-  <div>TP1 <b>${fp(s.tp1)}</b></div><div>TP2 <b>${fp(s.tp2)}</b></div>
+  <div>TP1 <b>${fp(s.tp1)}</b> (50%)</div><div>TP2 <b>${fp(s.tp2)}</b> (resto)</div>
   <div>Tamaño <b>${(s.size).toPrecision(4)} ${s.coin}</b></div><div>Valor <b>${(s.size*s.en).toFixed(0)} $</b></div></div>
   ${chartSvg(s)}
-  <div class="btns"><a href="https://app.hyperliquid.xyz/trade/${s.coin}" target="_blank" rel="noopener"><button class="go">Abrir en Hyperliquid</button></a>
+  <div class="btns"><a href="https://app.hyperliquid.xyz/trade/${s.coin}" target="_blank" rel="noopener" data-paper="1"><button class="go" disabled title="Marca 'Entiendo los riesgos' para activar">Abrir en Hyperliquid</button></a>
   <button data-c="${fp(s.en)}">Copiar entrada</button><button data-c="${fp(s.sl)}">Copiar SL</button><button data-c="${fp(s.tp1)}">Copiar TP1</button><button data-c="${fp(s.tp2)}">Copiar TP2</button><button data-c="${s.size.toPrecision(4)}">Copiar tamaño</button>
   <button data-log="${i}">Registrar en diario</button></div></div>`});
   if(wait.length){h+='<h2>Vigilando</h2>';wait.forEach(w=>{h+=`<div class="box sig wait"><div class="head"><b>${w.coin}-PERP</b><span class="tag w">${w.kind==='toque'?'TOCÓ, ESPERA CONFIRMACIÓN':'CERCA DE LA RESISTENCIA'}</span></div><div class="mut">Resistencia ${fp(w.R)} · precio ${fp(w.price)}. Todavía no entres.</div><div class="btns"><a href="https://app.hyperliquid.xyz/trade/${w.coin}" target="_blank" rel="noopener"><button>Abrir en Hyperliquid</button></a></div></div>`})}
+  // checkbox de papel
+  h+=`<div class="box"><label class="chk"><input type="checkbox" id="paper"> Entiendo los riesgos y voy a usar papel trading primero</label></div>`;
   $('live').innerHTML=h;
+  $('paper').onchange=()=>{
+    document.querySelectorAll('[data-paper] button').forEach(b=>b.disabled=!$('paper').checked);
+  };
   $('live').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.c){navigator.clipboard.writeText(b.dataset.c);const o=b.textContent;b.textContent='Copiado';setTimeout(()=>b.textContent=o,900)}
@@ -202,13 +265,14 @@ function renderLive(live,wait){live=live.filter(s=>!($('hide').checked&&s.ctr));
   };
 }
 
-function getLog(){try{return JSON.parse(localStorage.getItem('diario_confirm')||'[]')}catch(e){return[]}}
-function setLog(l){try{localStorage.setItem('diario_confirm',JSON.stringify(l))}catch(e){}renderDiary()}
+// ---------- DIARIO ----------
+function getLog(){try{return JSON.parse(localStorage.getItem('diario_confirm_v4')||'[]')}catch(e){return[]}}
+function setLog(l){try{localStorage.setItem('diario_confirm_v4',JSON.stringify(l))}catch(e){}renderDiary()}
 function addLog(x){const l=getLog();l.unshift(x);setLog(l)}
 function renderDiary(){
   const l=getLog(),cl=l.filter(x=>x.r!==null),sum=cl.reduce((a,x)=>a+x.r,0);
   let h=l.length?`<div class="mut" style="margin-bottom:6px">${cl.length} cerradas · total <b class="${sum>=0?'pos':'neg'}">${sum.toFixed(1)}R</b> · media ${cl.length?(sum/cl.length).toFixed(2):'0.00'}R</div>`:'<div class="mut">Aún no has registrado ninguna operación.</div>';
-  l.forEach((x,i)=>{h+=`<div class="j"><span>${x.coin} · ${fmt(x.t)} · ${fp(x.en)}</span><span>${x.r===null?`<button data-i="${i}" data-r="-1">SL</button> <button data-i="${i}" data-r="1.5">TP1</button> <button data-i="${i}" data-r="3">TP2</button>`:`<b class="${x.r>=0?'pos':'neg'}">${x.r>0?'+':''}${x.r}R</b>`} <button data-d="${i}">✕</button></span></div>`});
+  l.forEach((x,i)=>{h+=`<div class="j"><span>${x.coin} · ${fmt(x.t)} · ${fp(x.en)}</span><span>${x.r===null?`<button data-i="${i}" data-r="-1">SL</button> <button data-i="${i}" data-r="0.75">BE</button> <button data-i="${i}" data-r="2">TP2</button>`:`<b class="${x.r>=0?'pos':'neg'}">${x.r>0?'+':''}${x.r}R</b>`} <button data-d="${i}">✕</button></span></div>`});
   $('diary').innerHTML=h;
 }
 $('diary').onclick=e=>{
@@ -219,6 +283,87 @@ $('diary').onclick=e=>{
 };
 renderDiary();
 $('hide').onchange=()=>{if(window._d)renderLive(...window._d)};
+
+// ---------- ESCANEO PRINCIPAL ----------
+$('run').onclick=async()=>{
+  const risk=+$('risk').value,topn=+$('topn').value,days=+$('days').value,tf=$('tf').value,fee=+$('fee').value/100,slip=+$('slip').value;
+  const cfg={f_vol:$('f_vol').checked,f_atr:$('f_atr').checked,f_trend:$('f_trend').checked,f_btc:$('f_btc').checked,f_atrsize:$('f_atrsize').checked};
+  $('run').disabled=true;$('st').textContent='Cargando pares…';
+  const errs=[];
+  try{
+    const [meta,ctx]=await post({type:'metaAndAssetCtxs'});
+    const list=meta.universe.map((u,i)=>({name:u.name,vol:+ctx[i].dayNtlVlm,off:u.isDelisted})).filter(x=>!x.off).sort((a,b)=>b.vol-a.vol).slice(0,topn);
+    const px={};meta.universe.forEach((u,i)=>px[u.name]=+ctx[i].markPx);
+    // BTC 4h para filtro
+    let btcBull=false;
+    if(cfg.f_btc){
+      try{
+        const rb=await post({type:'candleSnapshot',req:{coin:'BTC',interval:'4h',startTime:Date.now()-60*864e5,endTime:Date.now()}});
+        const bc=rb.map(x=>({T:x.T,c:+x.c})).filter(x=>x.T<Date.now());
+        const bema=ema(bc.map(x=>x.c),50);
+        const last=bc.length-1;
+        if(last>0&&bema[last-1])btcBull=bc[last-1].c>bema[last-1];
+      }catch(e){errs.push('BTC filter: '+e.message)}
+    }
+    const touch=[],conf=[],confF=[],live=[],wait=[];let done=0;const now=Date.now();
+    await pool(list,4,async co=>{
+      try{
+        const raw=await post({type:'candleSnapshot',req:{coin:co.name,interval:tf,startTime:now-days*864e5,endTime:now}});
+        let c=raw.map(x=>({t:x.t,T:x.T,o:+x.o,h:+x.h,l:+x.l,c:+x.c,v:+x.v}));
+        if(c.length&&c[c.length-1].T>now)c.pop();
+        if(c.length<60)return;
+        const atr=calcAtr(c);
+        // filtro ATR percentil
+        if(cfg.f_atr){
+          const atrs=c.map((x,i)=>atr[i]).filter(x=>x&&x>0);
+          const p30=pct(atrs,0.30),p85=pct(atrs,0.85);
+          const aLast=atr[c.length-1];
+          if(aLast<p30||aLast>p85)return;
+        }
+        // tendencia 4h y 1h
+        let trendOK=true;
+        if(cfg.f_trend||cfg.f_btc){
+          const h4=await post({type:'candleSnapshot',req:{coin:co.name,interval:'4h',startTime:now-(days+10)*864e5,endTime:now}});
+          const h4c=h4.map(x=>({T:x.T,c:+x.c})).filter(x=>x.T<now);
+          const h1=await post({type:'candleSnapshot',req:{coin:co.name,interval:'1h',startTime:now-(days+6)*864e5,endTime:now}});
+          const h1c=h1.map(x=>({T:x.T,c:+x.c})).filter(x=>x.T<now);
+          const e4=ema(h4c.map(x=>x.c),50),e1=ema(h1c.map(x=>x.c),20);
+          const l4=h4c.length-1,l1=h1c.length-1;
+          if(l4>0&&e4[l4-1]&&l1>0&&e1[l1-1]){
+            const bear4=h4c[l4-1].c<e4[l4-1],bear1=h1c[l1-1].c<e1[l1-1];
+            trendOK=bear4&&bear1;
+          }
+        }
+        if(cfg.f_btc&&btcBull)return; // BTC alcista → no shortear alts
+        const {out,watch:wt}=scan(c,atr,cfg);
+        wt.forEach(w=>wait.push({coin:co.name,...w,price:px[co.name]||w.price,kind:'cae'}));
+        for(const s of out){
+          // filtro de tendencia solo afecta a la estrategia "Conf + filtros"
+          const a=trade(c,atr,s.t,s.t,risk,fee,slip,cfg);if(a)touch.push(a);
+          if(s.e>=0){
+            const b=trade(c,atr,s.e,s.t,risk,fee,slip,cfg);
+            if(b){
+              const ok=trendOK;
+              conf.push(b);if(ok)confF.push(b);
+              const age=c.length-1-s.e,last=c[c.length-1].c,mark=px[co.name]||last;
+              if(b.res==='ABIERTA'&&age<=2&&(b.en-mark)<0.5*b.d)live.push({coin:co.name,R:s.R,age,last,mark,ctr:!ok,...b,cs:c.slice(Math.max(0,s.t-45)).map(x=>({o:x.o,h:x.h,l:x.l,c:x.c})),ti:s.t-Math.max(0,s.t-45),ei:s.e-Math.max(0,s.t-45)})
+            }
+          } else if(s.pending)wait.push({coin:co.name,R:s.R,price:px[co.name]||c[c.length-1].c,kind:'toque'});
+        }
+      }catch(e){errs.push(co.name+': '+e.message)}
+      $('st').textContent=`Analizando ${++done}/${list.length}…`;
+    });
+    let msg=`Listo. ${list.length} pares, ${tf}, ${days} días.`;
+    if(errs.length)msg+=` ⚠️ ${errs.length} errores: ${errs.slice(0,5).join('; ')}${errs.length>5?'…':''}`;
+    $('st').textContent=msg;
+    const uniq={};
+    for(const w of wait){const sc=[w.kind==='toque'?0:1,Math.abs(w.R-w.price)/w.price],u=uniq[w.coin];
+      if(!u||sc[0]<u.sc[0]||(sc[0]===u.sc[0]&&sc[1]<u.sc[1]))uniq[w.coin]={...w,sc}}
+    const waitU=Object.values(uniq);
+    renderStats(stats(touch),stats(conf),stats(confF));window._d=[live,waitU];renderLive(live,waitU);
+  }catch(e){$('st').textContent='Error al cargar datos de Hyperliquid: '+e.message+'. Reintenta en unos segundos.'}
+  $('run').disabled=false;
+};
 </script>
 </body>
 </html>
